@@ -77,12 +77,21 @@ cd labs/dark-web-monitor
 # Build the image (pulls a Tor proxy image too).
 docker compose build
 
+# Verify Tor connectivity first. This starts the Tor sidecar and waits for it
+# to finish bootstrapping (up to ~90s) before reporting OK.
+docker compose run --rm dwm --check-tor
+
 # Run an on-demand report. Reports land in ./reports on the host.
 docker compose run --rm dwm \
   --client "Acme Corp" \
   --domain acme.com --domain acmecorp.io \
   --keyword "acme breach" --keyword ceo@acme.com
 ```
+
+> ℹ️ The crawler waits for Tor to bootstrap before scanning, so a fresh
+> `docker compose run` no longer races the Tor sidecar. If a run still reports
+> Tor as unreachable, the network you're on is likely blocking Tor — see
+> Troubleshooting in the project notes.
 
 🏗️ Setup — local (bring your own Tor)
 
@@ -107,7 +116,8 @@ PYTHONPATH=src python -m dwm.cli \
 ```
 dwm --client NAME [--domain DOMAIN ...] [--keyword TERM ...] [options]
 
-  --client NAME       Client / business name (required).
+  --client NAME       Client / business name (required unless --check-tor).
+  --check-tor         Verify Tor connectivity and exit (no scan).
   --domain DOMAIN     A domain to search for (repeatable).
   --keyword TERM      A keyword, email, or handle (repeatable).
   --config PATH       YAML config file (see config.example.yaml).

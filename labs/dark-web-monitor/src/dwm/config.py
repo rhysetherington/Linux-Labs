@@ -21,6 +21,10 @@ class Config:
     ahmia_url: str = "https://ahmia.fi"
     # Per-request timeout, seconds.
     timeout: float = 45.0
+    # How long to wait for Tor to finish bootstrapping before giving up, seconds.
+    tor_bootstrap_timeout: float = 90.0
+    # Poll interval while waiting for Tor to come up, seconds.
+    tor_bootstrap_interval: float = 5.0
     # Politeness delay between fetches, seconds.
     request_delay: float = 1.5
     # Max candidate URLs to crawl per run (a hard ceiling on scope/cost).
@@ -46,4 +50,6 @@ class Config:
             cfg.tor_proxy = os.environ["DWM_TOR_PROXY"]
         if os.environ.get("DWM_AHMIA_URL"):
             cfg.ahmia_url = os.environ["DWM_AHMIA_URL"]
+        if os.environ.get("DWM_TOR_BOOTSTRAP_TIMEOUT"):
+            cfg.tor_bootstrap_timeout = float(os.environ["DWM_TOR_BOOTSTRAP_TIMEOUT"])
         return cfg

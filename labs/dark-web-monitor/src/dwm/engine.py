@@ -17,7 +17,7 @@ from .crawler import fetch
 from .matcher import build_finding, find_matches
 from .models import Report, Target, utcnow_iso
 from .sources import get_sources
-from .tor import build_clearnet_session, build_session, check_tor
+from .tor import build_clearnet_session, build_session, wait_for_tor
 
 
 @contextmanager
@@ -61,7 +61,7 @@ def run_scan(target: Target, config: Config, progress=None) -> Report:
         tor_session = build_session(config)
         clearnet_session = build_clearnet_session(config)
 
-        ok, detail = check_tor(tor_session, timeout=min(config.timeout, 30))
+        ok, detail = wait_for_tor(tor_session, config, progress=emit)
         report.stats["tor"] = detail
         if not ok:
             report.warnings.append(
@@ -82,21 +82,23 @@ def run_scan(target: Target, config: Config, progress=None) -> Report:
 
         # 2. Crawl candidates (text-only, safety-filtered) and match.
         queue = [(url, meta) for url, meta in candidates.items()]
-        crawled = 0
+        attempts = 0  # fetch attempts (drives the per-run ceiling)
+        fetched = 0   # pages that returned readable content
         visited: set[str] = set()
 
-        while queue and crawled < config.max_pages:
+        while queue and attempts < config.max_pages:
             url, (title, source) = queue.pop(0)
             if url in visited:
                 continue
             visited.add(url)
-            emit(f"crawl ({crawled + 1}/{config.max_pages}) {url}")
+            emit(f"crawl ({attempts + 1}/{config.max_pages}) {url}")
 
             page = fetch(tor_session, url, config)
-            crawled += 1
+            attempts += 1
             time.sleep(config.request_delay)
             if page is None:
                 continue
+            fetched += 1
 
             matches = find_matches(page.text, target)
             if matches:
@@ -113,9 +115,11 @@ def run_scan(target: Target, config: Config, progress=None) -> Report:
             # Optional shallow same-host link-following.
             if config.depth > 0 and page.links:
                 for link in page.links[: config.depth * 5]:
-                    if link not in visited and len(queue) + crawled < config.max_pages:
+                    if link not in visited and len(queue) + attempts < config.max_pages:
                         queue.append((link, (title, source)))
 
-        report.stats["pages_crawled"] = crawled
+        # pages_crawled reflects pages actually fetched, not attempts.
+        report.stats["pages_crawled"] = fetched
+        report.stats["pages_attempted"] = attempts
 
     return report

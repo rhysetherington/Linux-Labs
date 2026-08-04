@@ -17,6 +17,7 @@ from .config import Config
 from .engine import run_scan
 from .models import Target
 from .report import write_all
+from .tor import build_session, wait_for_tor
 
 
 def _slug(text: str) -> str:
@@ -33,7 +34,13 @@ def build_parser() -> argparse.ArgumentParser:
             "authorized to monitor."
         ),
     )
-    p.add_argument("--client", required=True, help="Client / business name.")
+    p.add_argument(
+        "--client", help="Client / business name (required unless --check-tor).",
+    )
+    p.add_argument(
+        "--check-tor", action="store_true",
+        help="Only verify Tor connectivity, then exit (no scan).",
+    )
     p.add_argument(
         "--domain", action="append", default=[], metavar="DOMAIN",
         help="A domain to search for (repeatable).",
@@ -70,6 +77,21 @@ def main(argv: list[str] | None = None) -> int:
         config.depth = args.depth
     if args.source:
         config.sources = args.source
+
+    if args.check_tor:
+        print("[dwm] checking Tor connectivity …", file=sys.stderr)
+
+        def tor_progress(msg: str):
+            if not args.quiet:
+                print(f"  · {msg}", file=sys.stderr)
+
+        ok, detail = wait_for_tor(build_session(config), config, progress=tor_progress)
+        print(f"[dwm] {'OK' if ok else 'FAILED'}: {detail}", file=sys.stderr)
+        return 0 if ok else 1
+
+    if not args.client:
+        print("error: --client is required (unless using --check-tor)", file=sys.stderr)
+        return 2
 
     target = Target(
         client=args.client, domains=args.domain, keywords=args.keyword
