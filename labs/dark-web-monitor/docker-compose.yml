@@ -1,0 +1,31 @@
+services:
+  # Tor SOCKS proxy. Provides .onion resolution and an anonymized exit for the
+  # crawler. Not published to the host — only the crawler on this network uses it.
+  tor:
+    image: dperson/torproxy:latest
+    restart: unless-stopped
+    networks:
+      - dwm
+    expose:
+      - "9050"
+
+  # The crawler. Run on demand:
+  #   docker compose run --rm dwm --client "Acme Corp" --domain acme.com
+  # Reports land in ./reports on the host; no other state is kept.
+  dwm:
+    build: .
+    depends_on:
+      - tor
+    environment:
+      DWM_TOR_PROXY: "socks5h://tor:9050"
+    volumes:
+      - ./reports:/app/reports
+      # To use a config file, create ./config.yaml and pass `--config config.yaml`,
+      # then uncomment the mount below:
+      # - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - dwm
+
+networks:
+  dwm:
+    driver: bridge

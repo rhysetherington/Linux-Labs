@@ -1,0 +1,25 @@
+# Dark Web Monitor — example configuration.
+# Copy to config.yaml and adjust. All fields are optional; these are defaults.
+
+# Tor SOCKS proxy. In the docker-compose lab this is the `tor` service.
+# socks5h routes DNS (and .onion resolution) through Tor.
+tor_proxy: "socks5h://tor:9050"
+
+# Discovery sources to query (see src/dwm/sources/__init__.py::REGISTRY).
+sources:
+  - ahmia
+
+# Ahmia clearnet endpoint used to discover candidate onion services.
+ahmia_url: "https://ahmia.fi"
+
+# Per-request timeout, seconds.
+timeout: 45
+
+# Politeness delay between fetches, seconds.
+request_delay: 1.5
+
+# Hard ceiling on candidate pages crawled per run (scope/cost guard).
+max_pages: 40
+
+# Same-host link-following depth from each candidate (0 = candidate only).
+depth: 0

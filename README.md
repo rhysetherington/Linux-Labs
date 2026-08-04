@@ -38,6 +38,8 @@ Lab Name	Description	Technologies Used	Link
 
 📹 NVR & Surveillance	Self-hosted NVR system for cameras	Frigate / ZoneMinder, Docker	View
 
+🕸️ Dark Web Monitor	On-demand, non-persistent dark-web exposure reports for a client's brand/domains/keywords	Python, Tor, Docker	[View](labs/dark-web-monitor/)
+
 🔗 Each lab folder contains its own README.md with step-by-step setup, architecture diagrams, and key takeaways.
 
 🧪 Highlight: Wazuh SIEM Deployment

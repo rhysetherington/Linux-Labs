@@ -1,0 +1,16 @@
+# Reports contain client data — never commit them.
+reports/*
+!reports/.gitkeep
+
+# Local config may contain client identifiers.
+config.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/

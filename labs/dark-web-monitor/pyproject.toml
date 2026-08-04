@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dwm"
+version = "0.1.0"
+description = "Non-persistent, on-demand dark-web exposure monitor"
+requires-python = ">=3.10"
+dependencies = [
+    "requests[socks]>=2.31",
+    "PySocks>=1.7.1",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "PyYAML>=6.0",
+    "jinja2>=3.1",
+]
+
+[project.scripts]
+dwm = "dwm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dwm = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
