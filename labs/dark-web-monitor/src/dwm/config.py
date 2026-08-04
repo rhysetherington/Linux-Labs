@@ -15,8 +15,11 @@ except Exception:  # pragma: no cover - yaml is a declared dependency
 class Config:
     # Tor SOCKS proxy. In the docker-compose lab this is the `tor` service.
     tor_proxy: str = "socks5h://127.0.0.1:9050"
-    # Sources to query, by name (see dwm.sources.registry).
+    # Discovery sources to query, by name (see dwm.sources.REGISTRY).
     sources: list[str] = field(default_factory=lambda: ["ahmia"])
+    # Intel sources (breach data), by name (see dwm.intel.INTEL_REGISTRY).
+    # hibp's domain lookup is keyless; account lookups need HIBP_API_KEY.
+    intel_sources: list[str] = field(default_factory=lambda: ["hibp"])
     # Ahmia clearnet endpoint (used to discover candidate onion services).
     ahmia_url: str = "https://ahmia.fi"
     # Per-request timeout, seconds.

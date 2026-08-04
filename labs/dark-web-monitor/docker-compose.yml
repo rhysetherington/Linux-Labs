@@ -18,6 +18,10 @@ services:
       - tor
     environment:
       DWM_TOR_PROXY: "socks5h://tor:9050"
+      # Optional: enables HIBP account/email breach lookups. The keyless
+      # domain-breach lookup works without it. Set HIBP_API_KEY in your shell
+      # (or a .env file) before running.
+      HIBP_API_KEY: "${HIBP_API_KEY:-}"
     volumes:
       - ./reports:/app/reports
       # To use a config file, create ./config.yaml and pass `--config config.yaml`,

@@ -14,6 +14,7 @@ from contextlib import contextmanager
 
 from .config import Config
 from .crawler import fetch
+from .intel import get_intel_sources
 from .matcher import build_finding, find_matches
 from .models import Report, Target, utcnow_iso
 from .sources import get_sources
@@ -52,6 +53,7 @@ def run_scan(target: Target, config: Config, progress=None) -> Report:
     target = target.normalized()
     report = Report(target=target, generated_at=utcnow_iso())
     report.stats["sources"] = list(config.sources)
+    report.stats["intel_sources"] = list(config.intel_sources)
 
     def emit(msg: str):
         if progress:
@@ -60,6 +62,16 @@ def run_scan(target: Target, config: Config, progress=None) -> Report:
     with ephemeral_workspace():
         tor_session = build_session(config)
         clearnet_session = build_clearnet_session(config)
+
+        # 0. Intel enrichment (breach data). Independent of Tor, so it still
+        # produces findings even where Tor is blocked. Run first for fast signal.
+        intel_findings = 0
+        for src in get_intel_sources(config.intel_sources, config):
+            emit(f"intel [{src.name}]")
+            for finding in src.collect(target, clearnet_session):
+                report.findings.append(finding)
+                intel_findings += 1
+        report.stats["intel_findings"] = intel_findings
 
         ok, detail = wait_for_tor(tor_session, config, progress=emit)
         report.stats["tor"] = detail

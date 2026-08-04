@@ -62,6 +62,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override discovery sources (repeatable). Default: ahmia.",
     )
     p.add_argument(
+        "--intel", action="append", default=[], metavar="NAME",
+        help="Override intel/breach sources (repeatable). Default: hibp.",
+    )
+    p.add_argument(
+        "--no-intel", action="store_true",
+        help="Disable intel/breach sources for this run.",
+    )
+    p.add_argument(
         "--quiet", action="store_true", help="Suppress progress output.",
     )
     return p
@@ -77,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         config.depth = args.depth
     if args.source:
         config.sources = args.source
+    if args.no_intel:
+        config.intel_sources = []
+    elif args.intel:
+        config.intel_sources = args.intel
 
     if args.check_tor:
         print("[dwm] checking Tor connectivity …", file=sys.stderr)
@@ -110,8 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     basename = f"{_slug(target.client)}-{report.generated_at[:10]}"
     paths = write_all(report, args.output, basename)
 
+    intel_n = report.stats.get("intel_findings", 0)
     print(
-        f"[dwm] done: {len(report.findings)} finding(s) across "
+        f"[dwm] done: {len(report.findings)} finding(s) "
+        f"({intel_n} from breach intel) across "
         f"{report.stats.get('pages_crawled', 0)} page(s) crawled.",
         file=sys.stderr,
     )

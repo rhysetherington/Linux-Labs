@@ -22,15 +22,23 @@ between runs.
 
 🧭 What it does
 
-1. **Discover** — for each identifier (business name, domain, keyword), query
+1. **Intel enrichment** — query breach-data providers (default:
+   [Have I Been Pwned](https://haveibeenpwned.com)) for known breaches
+   affecting the client's domains and emails. This runs independently of Tor,
+   so breach findings appear even on networks that block Tor.
+2. **Discover** — for each identifier (business name, domain, keyword), query
    discovery sources (default: [Ahmia](https://ahmia.fi), a search engine that
    indexes Tor hidden services and *excludes* known abuse material) to find
    candidate onion services.
-2. **Crawl** — fetch each candidate over Tor, **text-only** and size-capped.
-3. **Match** — scan extracted text for the client's identifiers, capturing
+3. **Crawl** — fetch each candidate over Tor, **text-only** and size-capped.
+4. **Match** — scan extracted text for the client's identifiers, capturing
    redacted context around each hit.
-4. **Report** — score severity and write `json` + `md` + `html` reports.
-5. **Forget** — wipe all intermediate data. Only the report remains.
+5. **Report** — score severity and write `json` + `md` + `html` reports.
+6. **Forget** — wipe all intermediate data. Only the report remains.
+
+Findings therefore come from two complementary streams: **breach intel** (has
+this client appeared in a known data breach?) and **live darknet crawl** (is
+this client being mentioned on Tor-accessible sites right now?).
 
 ```
 identifiers ──► discover (Ahmia) ──► candidate .onion URLs
@@ -125,8 +133,29 @@ dwm --client NAME [--domain DOMAIN ...] [--keyword TERM ...] [options]
   --max-pages N       Override the per-run crawl ceiling.
   --depth N           Same-host link-following depth (default 0).
   --source NAME       Override discovery sources (repeatable).
+  --intel NAME        Override intel/breach sources (repeatable). Default: hibp.
+  --no-intel          Disable intel/breach sources for this run.
   --quiet             Suppress progress output.
 ```
+
+🔐 Breach intel (Have I Been Pwned)
+
+The `hibp` intel source has two lookups:
+
+- **Domain breaches** (keyless) — `GET /breaches?domain=<domain>` lists known
+  breaches where a client domain was the compromised site. Works with no API
+  key and runs by default.
+- **Account breaches** (needs a key) — for email-style keywords, looks up which
+  breaches that email appears in. Enable by setting an API key from
+  [haveibeenpwned.com/API/Key](https://haveibeenpwned.com/API/Key):
+
+  ```bash
+  export HIBP_API_KEY="your-key"        # docker compose passes it through
+  docker compose run --rm dwm --client "Acme Corp" \
+    --domain acme.com --keyword ceo@acme.com
+  ```
+
+Disable breach intel entirely with `--no-intel` (e.g. for a Tor-only crawl).
 
 The three report formats share a basename `{client-slug}-{date}`:
 - `.json` — machine-readable, for pipelines.
@@ -148,11 +177,17 @@ src/dwm/
   safety.py       Content guardrails: allowlist, abuse filter, redaction.
   report.py       JSON / Markdown / HTML rendering.
   sources/        Discovery backends (ahmia; extend via REGISTRY).
+  intel/          Breach-data backends (hibp; extend via INTEL_REGISTRY).
   models.py       Target / Match / Finding / Report dataclasses.
 ```
 
-Add a discovery backend by subclassing `sources.base.Source`, implementing
-`discover()`, and registering it in `sources/__init__.py::REGISTRY`.
+Add a **discovery** backend (term → candidate URLs to crawl) by subclassing
+`sources.base.Source`, implementing `discover()`, and registering it in
+`sources/__init__.py::REGISTRY`.
+
+Add an **intel** backend (returns Findings directly from an API) by subclassing
+`intel.base.IntelSource`, implementing `collect()`, and registering it in
+`intel/__init__.py::INTEL_REGISTRY`.
 
 ---
 
