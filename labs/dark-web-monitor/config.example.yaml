@@ -9,6 +9,12 @@ tor_proxy: "socks5h://tor:9050"
 sources:
   - ahmia
 
+# Intel/breach sources (see src/dwm/intel/__init__.py::INTEL_REGISTRY).
+# hibp's domain-breach lookup is keyless; account/email lookups additionally
+# require the HIBP_API_KEY environment variable. Set to [] to disable.
+intel_sources:
+  - hibp
+
 # Ahmia clearnet endpoint used to discover candidate onion services.
 ahmia_url: "https://ahmia.fi"
 

@@ -41,11 +41,15 @@ def to_markdown(report: Report) -> str:
     lines.append(f"- Domains: {', '.join(t.domains) or '—'}")
     lines.append(f"- Keywords: {', '.join(t.keywords) or '—'}")
     lines.append(
-        f"- Sources searched: {', '.join(report.stats.get('sources', [])) or '—'}"
+        f"- Discovery sources: {', '.join(report.stats.get('sources', [])) or '—'}"
+    )
+    lines.append(
+        f"- Intel sources: {', '.join(report.stats.get('intel_sources', [])) or '—'}"
     )
     lines.append(
         f"- Pages crawled: {report.stats.get('pages_crawled', 0)} · "
-        f"Findings: {len(report.findings)}"
+        f"Breach findings: {report.stats.get('intel_findings', 0)} · "
+        f"Total findings: {len(report.findings)}"
     )
     lines.append("")
     if report.warnings:

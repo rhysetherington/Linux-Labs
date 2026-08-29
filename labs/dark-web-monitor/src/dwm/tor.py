@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import requests
 
 from .config import Config
@@ -37,3 +39,29 @@ def check_tor(session: requests.Session, timeout: float = 30.0) -> tuple[bool, s
         return is_tor, f"exit_ip={data.get('IP', '?')} is_tor={is_tor}"
     except Exception as exc:  # noqa: BLE001 - report any failure to caller
         return False, f"tor check failed: {exc}"
+
+
+def wait_for_tor(
+    session: requests.Session, config: Config, progress=None
+) -> tuple[bool, str]:
+    """Poll until Tor is usable, or the bootstrap timeout elapses.
+
+    `docker compose run` starts the Tor sidecar and the crawler together, but
+    Tor needs time to build its circuits before it accepts connections. This
+    retries the connectivity check rather than failing on the first refused
+    connection.
+    """
+    deadline = time.monotonic() + config.tor_bootstrap_timeout
+    attempt = 0
+    ok, detail = False, "not attempted"
+    while True:
+        attempt += 1
+        ok, detail = check_tor(session, timeout=min(config.timeout, 30))
+        if ok or time.monotonic() >= deadline:
+            return ok, detail
+        if progress:
+            first_line = detail.splitlines()[0] if detail else ""
+            progress(
+                f"waiting for Tor to bootstrap (attempt {attempt}) … {first_line}"
+            )
+        time.sleep(config.tor_bootstrap_interval)
